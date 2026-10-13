@@ -195,8 +195,12 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, SPUStandardU
     }
 
     func hide() {
+        // As of 0.85, Jumpcut is only active when one of its non-bezel windows is active, so
+        // the normal case is that this just hides the bezel.
         self.bezel.hide()
-        NSApp.hide(nil)
+        if NSApp.isActive {
+            NSApp.hide(nil)
+        }
     }
 
     func clearHotkey() {

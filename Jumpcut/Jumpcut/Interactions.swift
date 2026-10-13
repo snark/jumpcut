@@ -154,7 +154,6 @@ public class Interactions: NSObject {
         if !bezel.shown {
             bezel.show()
         }
-        NSApp.activate(ignoringOtherApps: true)
     }
 
     private func moveAndDisplay(steps: Int) {

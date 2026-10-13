@@ -78,8 +78,10 @@ public class Bezel {
 
     public init() {
         let appearance = Bezel.defaultAppearance
+        // AppKit doesn't fully apply .nonactivatingPanel when it is added after the window is created,
+        // so we must apply it here.
         window = KeyCaptureWindow(contentRect: NSRect(origin: .zero, size: appearance.bezelSize),
-                                  styleMask: .borderless, backing: .buffered, defer: true)
+                                  styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: true)
         mainOutlet = Bezel.makeOutlet(size: appearance.outletSize, attributes: appearance.mainOutletAttributes)
         if let secondarySize = appearance.secondaryOutletSize {
             var outletAttributes: AppearanceAttributes
@@ -91,6 +93,10 @@ public class Bezel {
             secondaryOutlet = Bezel.makeOutlet(size: secondarySize, attributes: outletAttributes)
         } else {
             secondaryOutlet = nil
+        }
+        window.resignKeyHandler = { [weak self] in
+            guard let self = self, self.shown else { return }
+            self.hide()
         }
         buildWindow(
             windowAlpha: appearance.windowAlpha,
@@ -170,7 +176,8 @@ public class Bezel {
         // Not under caller's control
         window.backgroundColor = .clear
         window.hasShadow = false
-        window.hidesOnDeactivate = true
+        // resignKeyHandler takes care of hiding the bezel
+        window.hidesOnDeactivate = false
         window.isOpaque = false
         window.level = .modalPanel
         window.titleVisibility = .hidden
@@ -200,8 +207,8 @@ public class Bezel {
     }
 
     public func hide() {
-        window.orderOut(nil)
         shown = false
+        window.orderOut(nil)
     }
 
     public func show() {
@@ -360,14 +367,22 @@ private class Outlet {
     }
 }
 
-class KeyCaptureWindow: NSWindow {
+class KeyCaptureWindow: NSPanel {
 
     override var acceptsFirstResponder: Bool { return true }
+    // The bezel *can* become key, to capture key presses, but *can't* become main,
+    // since it's a non-activating panel.
     override var canBecomeKey: Bool { return true }
-    override var canBecomeMain: Bool { return true }
+    override var canBecomeMain: Bool { return false }
 
     fileprivate var metaKeyReleaseHandler: (() -> Void)?
     fileprivate var keyDownHandler: ((NSEvent) -> Void)?
+    fileprivate var resignKeyHandler: (() -> Void)?
+
+    override func resignKey() {
+        super.resignKey()
+        resignKeyHandler?()
+    }
 
     override func keyDown(with event: NSEvent) {
         // We will not pass through keyDown events while the bezel is active.
