@@ -202,7 +202,7 @@ public class Bezel {
         //        contentView.addSubview(effectView)
         self.window.collectionBehavior.insert(.fullScreenAuxiliary)
         self.window.collectionBehavior.insert(.ignoresCycle)
-        self.window.collectionBehavior.insert(.moveToActiveSpace)
+        self.window.collectionBehavior.insert(.canJoinAllSpaces)
         self.window.contentView = contentView
     }
 
