@@ -127,7 +127,6 @@ final class GeneralPreferenceViewController: NSViewController, PreferencePane {
 
     override func viewDidLoad() {
         let settings = Settings()
-        toolbarItemIcon.isTemplate = true
         self.preferredContentSize = CGSize(width: 480, height: 320)
         super.viewDidLoad()
 
