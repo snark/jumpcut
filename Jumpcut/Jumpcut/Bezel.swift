@@ -7,29 +7,10 @@
 
 import Cocoa
 
-public struct BezelAppearance {
-    let bezelSize: CGSize
-    let outletSize: CGSize
-    let secondaryOutletSize: CGSize?
-    let windowAlpha: Double
-    let windowAttributes: AppearanceAttributes
-    let mainOutletAttributes: AppearanceAttributes
-    let secondaryOutletAttributes: AppearanceAttributes?
-    let outletFontColor: NSColor
-}
-
-public struct AppearanceAttributes {
-    let backgroundColor: NSColor
-    let borderWidth: Double
-    let borderColor: NSColor
-    let cornerRadius: Double
-}
-
 public class Bezel {
 
     let window: KeyCaptureWindow
     var shown: Bool = false
-    private var hasBeenOpened = false
 
     fileprivate var mainOutlet: Outlet
     fileprivate var secondaryOutlet: Outlet? // Used for display of stack number
@@ -38,32 +19,6 @@ public class Bezel {
     //      -- Center, Top Left, Top Right, Top Center, Bottom Center
     // TODO: Add controls for positioning main outlet, secondary outlet
     // TODO: Add controls for changing the appearance
-
-    static let defaultAppearance = BezelAppearance(
-        bezelSize: CGSize(width: 325, height: 325),
-        outletSize: CGSize(width: 300, height: 200),
-        secondaryOutletSize: CGSize(width: 36, height: 30),
-        windowAlpha: 0.8,
-        windowAttributes: AppearanceAttributes(
-            backgroundColor: NSColor.init(calibratedWhite: 0.1, alpha: 0.6),
-            borderWidth: 0.0,
-            borderColor: .clear,
-            cornerRadius: 25.0
-        ),
-        mainOutletAttributes: AppearanceAttributes(
-            backgroundColor: NSColor.init(calibratedWhite: 0.1, alpha: 0.9),
-            borderWidth: 1.0,
-            borderColor: .black,
-            cornerRadius: 12.0
-        ),
-        secondaryOutletAttributes: AppearanceAttributes(
-            backgroundColor: NSColor.init(calibratedWhite: 0.1, alpha: 0.9),
-            borderWidth: 1.0,
-            borderColor: .black,
-            cornerRadius: 12.0
-        ),
-        outletFontColor: .white
-    )
 
     fileprivate static func makeOutlet(size: CGSize, attributes: AppearanceAttributes) -> Outlet {
         return Outlet(
@@ -77,19 +32,14 @@ public class Bezel {
     }
 
     public init() {
-        let appearance = Bezel.defaultAppearance
+        let appearance = BezelAppearance.standard
         // AppKit doesn't fully apply .nonactivatingPanel when it is added after the window is created,
         // so we must apply it here.
         window = KeyCaptureWindow(contentRect: NSRect(origin: .zero, size: appearance.bezelSize),
                                   styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: true)
         mainOutlet = Bezel.makeOutlet(size: appearance.outletSize, attributes: appearance.mainOutletAttributes)
         if let secondarySize = appearance.secondaryOutletSize {
-            var outletAttributes: AppearanceAttributes
-            if appearance.secondaryOutletAttributes != nil {
-                outletAttributes = appearance.secondaryOutletAttributes!
-            } else {
-                outletAttributes = appearance.mainOutletAttributes
-            }
+            let outletAttributes = appearance.secondaryOutletAttributes ?? appearance.mainOutletAttributes
             secondaryOutlet = Bezel.makeOutlet(size: secondarySize, attributes: outletAttributes)
         } else {
             secondaryOutlet = nil
@@ -103,37 +53,29 @@ public class Bezel {
             windowBackgroundColor: appearance.windowAttributes.backgroundColor,
             windowCornerRadius: appearance.windowAttributes.cornerRadius
         )
-        window.contentView!.addSubview(mainOutlet.embedderView)
-        if secondaryOutlet != nil {
-            window.contentView!.addSubview(secondaryOutlet!.embedderView)
-        }
-        var constraints = [
-            mainOutlet.embedderView.widthAnchor.constraint(equalToConstant: appearance.outletSize.width),
-            mainOutlet.embedderView.heightAnchor.constraint(equalToConstant: appearance.outletSize.height),
-            mainOutlet.embedderView.centerXAnchor.constraint(equalTo: window.contentView!.centerXAnchor),
-            mainOutlet.embedderView.bottomAnchor.constraint(equalTo: window.contentView!.bottomAnchor, constant: -10)
-        ]
-        if secondaryOutlet != nil {
-            constraints.append(
-                secondaryOutlet!.embedderView.widthAnchor.constraint(
-                    equalToConstant: appearance.secondaryOutletSize!.width
-                )
-            )
-            constraints.append(
-                secondaryOutlet!.embedderView.heightAnchor.constraint(
-                    equalToConstant: appearance.secondaryOutletSize!.height
-                )
-            )
-            constraints.append(
-                secondaryOutlet!.embedderView.centerXAnchor.constraint(
-                    equalTo: window.contentView!.centerXAnchor
-                )
-            )
-            constraints.append(
-                secondaryOutlet!.embedderView.bottomAnchor.constraint(
-                    equalTo: mainOutlet.embedderView.topAnchor, constant: -10
-                )
-            )
+        layOutOutlets(appearance: appearance)
+    }
+
+    // Adds the outlets to the window: the main outlet centered at the bottom, and the secondary
+    // outlet (if any) centered above it.
+    private func layOutOutlets(appearance: BezelAppearance) {
+        let contentView = window.contentView!
+        let main = mainOutlet.embedderView
+        contentView.addSubview(main)
+         var constraints = [
+            main.widthAnchor.constraint(equalToConstant: appearance.outletSize.width),
+            main.heightAnchor.constraint(equalToConstant: appearance.outletSize.height),
+            main.centerXAnchor.constraint(equalTo: contentView.centerXAnchor),
+            main.bottomAnchor.constraint(equalTo: contentView.bottomAnchor, constant: -10)
+         ]
+        if let secondary = secondaryOutlet?.embedderView, let size = appearance.secondaryOutletSize {
+            contentView.addSubview(secondary)
+            constraints += [
+                secondary.widthAnchor.constraint(equalToConstant: size.width),
+                secondary.heightAnchor.constraint(equalToConstant: size.height),
+                secondary.centerXAnchor.constraint(equalTo: contentView.centerXAnchor),
+                secondary.bottomAnchor.constraint(equalTo: main.topAnchor, constant: -10)
+            ]
         }
         NSLayoutConstraint.activate(constraints)
     }
@@ -212,30 +154,51 @@ public class Bezel {
     }
 
     public func show() {
-        // Position the bezel on the screen currently accepting
-        // keyboard input, not "the first screen where it appeared";
-        // if we don't do this every time, changing the display
-        // setup leads to bad behavior.
-        //
-        // Relatedly there's strange behavior the first time we display, if
-        // we're trying to display to a secondary screen, where it just...
-        // doesn't appear. (And AFAICT continues to not appear until you switch
-        // mainScreen to screen 0.) So we'll accept a mild inconvenience (a check
-        // against a boolean, and a possible flash of the bezel) to deal with this.
-        // For tracking down purposes of the bug, it seems to be caused by the
-        // center call occuring before the window has been shown makeKeyAndOrderFront;
-        // commenting out window.center() solves the issue while obviously introducing
-        // its own problems.
-        if let mainScreen = NSScreen.main {
-            if !hasBeenOpened && mainScreen != NSScreen.screens[0] {
-                window.makeKeyAndOrderFront(self)
-            }
-            window.setFrameOrigin(mainScreen.visibleFrame.origin)
-        }
-        window.center()
+        // Position the bezel on the screen the user is working on (screenForBezel), every time:
+        // if we don't, changing the display setup leads to bad behavior.
+        let screen = Bezel.screenForBezel()
+        center(on: screen)
         window.makeKeyAndOrderFront(self)
         shown = true
-        hasBeenOpened = true
+    }
+
+    private func center(on screen: NSScreen) {
+        // Position the bezel on the active screen, where window.center() does:
+        // horizontally centered, vertically positioned slightly above center.
+        let visible = screen.visibleFrame
+        let size = window.frame.size
+        window.setFrameOrigin(NSPoint(
+            x: (visible.midX - size.width / 2).rounded(),
+            // As window.center(): a quarter of the free height above the bezel,
+            // three quarters below.
+            y: (visible.minY + (visible.height - size.height) * 0.75).rounded(.down)
+        ))
+    }
+
+    static func screenForBezel() -> NSScreen {
+        // If we can figure out where the focused window is (see FocusedWindow), use that.
+        // If not, go where the mouse is. If neither works, use the main screen (where
+        // the menu bar is resident).
+        if let frame = FocusedWindow.frame(), let screen = screenOverlapping(frame) {
+            return screen
+        }
+        let mouse = NSEvent.mouseLocation
+        if let screen = NSScreen.screens.first(where: { NSMouseInRect(mouse, $0.frame, false) }) {
+            return screen
+        }
+        return NSScreen.main ?? NSScreen.screens[0]
+    }
+
+    // The screen most of the frame is on, or nil when it's on none.
+    private static func screenOverlapping(_ frame: CGRect) -> NSScreen? {
+        func overlap(_ screen: NSScreen) -> CGFloat {
+            let shared = screen.frame.intersection(frame)
+            return shared.isNull ? 0 : shared.width * shared.height
+        }
+        guard let best = NSScreen.screens.max(by: { overlap($0) < overlap($1) }), overlap(best) > 0 else {
+            return nil
+        }
+        return best
     }
 
 }
