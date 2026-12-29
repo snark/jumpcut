@@ -6,6 +6,7 @@
 //
 
 import AppKit
+import Carbon
 import Sauce
 
 class Pasteboard {
@@ -122,16 +123,32 @@ class Pasteboard {
         sourceRef!.setLocalEventsFilterDuringSuppressionState(
             [.permitLocalMouseEvents, .permitSystemDefinedEvents],
             state: .eventSuppressionStateSuppressionInterval)
-        let veeCode = Sauce.shared.keyCode(for: .v)
-        sourceRef!.setLocalEventsFilterDuringSuppressionState(
-            [.permitLocalMouseEvents, .permitSystemDefinedEvents],
-            state: .eventSuppressionStateSuppressionInterval)
+        // V's key in the current layout. We handle edge cases such as the "Dvorak - QWERTY ⌘"
+        // layout, which switches to QWERTY while the Command key is held, following the behavior
+        // seen in Maccy issues #482 and #520. "Normal" layouts simply send the current `V` keyCode.
+        let veeCode = Pasteboard.commandSwitchesLayout()
+            ? CGKeyCode(SauceKey.v.QWERTYKeyCode)
+            : Sauce.shared.keyCode(for: .v)
+        // Left Command key: handles some weird applications edge cases (see Maccy issue #365) vs.
+        // simply setting the command mask.
+        let commandFlags = CGEventFlags(rawValue: CGEventFlags.maskCommand.rawValue | 0x000008)
         let eventDown = CGEvent(keyboardEventSource: sourceRef, virtualKey: veeCode, keyDown: true)
-        eventDown?.flags = .maskCommand
+        eventDown?.flags = commandFlags
         let eventUp = CGEvent(keyboardEventSource: sourceRef, virtualKey: veeCode, keyDown: false)
-        eventUp?.flags = .maskCommand
+        eventUp?.flags = commandFlags
         eventDown?.post(tap: .cgAnnotatedSessionEventTap)
         eventUp?.post(tap: .cgAnnotatedSessionEventTap)
+    }
+
+    /// Whether the current keyboard layout switches to another while Command is held, e.g.
+    /// "Dvorak - QWERTY ⌘". (The command sigil is used to signal this.)
+    private static func commandSwitchesLayout() -> Bool {
+        guard let source = TISCopyCurrentKeyboardLayoutInputSource()?.takeRetainedValue(),
+              let value = TISGetInputSourceProperty(source, kTISPropertyLocalizedName) else {
+            return false
+        }
+        let name = Unmanaged<CFString>.fromOpaque(value).takeUnretainedValue() as String
+        return name.hasSuffix("⌘")
     }
 
 }
