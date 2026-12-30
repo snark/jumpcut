@@ -46,6 +46,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, SPUStandardU
         pasteboard = Pasteboard(changeCallback: pasteboardChangeClosure)
         // And our menus, now that we have the stack
         menu = MenuManager()
+        statusItem.menu = menu.statusMenu
         // And now we have what we need to deal with user interactions
         interactions = Interactions(bezel: bezel, menu: menu, pasteboard: pasteboard, stack: stack)
         // Which means we can build the menu
@@ -141,33 +142,9 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, SPUStandardU
         menu.rebuild(stack: stack)
     }
 
-    func checkMenuBehavior(_ event: NSEvent) -> Bool {
-        let wanted = MenuBehaviorFlags(rawValue: Settings.string(.menuBehaviorFlags) ?? "") ?? .none
-        if wanted == MenuBehaviorFlags.rightAlt || wanted == MenuBehaviorFlags.rightAltShiftToggle {
-            return event.type == NSEvent.EventType.rightMouseUp
-        } else if wanted == MenuBehaviorFlags.shiftAlt || wanted == MenuBehaviorFlags.shiftAltRightToggle {
-            return event.modifierFlags.contains(.shift)
-        } else {
-            return false
-        }
-    }
-
-    @objc func statusItemClicked(sender: NSStatusBarButton!) {
-        let event = NSApp.currentEvent!
-        let useAlt = checkMenuBehavior(event)
-        if useAlt {
-            statusItem.displayMenu(menu.alt)
-        } else {
-            menu.triggerEvent = event
-            statusItem.displayMenu(menu.standard)
-        }
-    }
-
-    func menuDidClose(_ menu: NSMenu) {
-        // Workaround for a bug which can be demonstrated without this fix by right-clicking the
-        // status bar, then clicking outside Jumpcut, e.g. the Dock.
-        // See: https://stackoverflow.com/questions/40062510/swift-nsstatusitem-remains-highlighted-after-right-click
-        statusItem.setHighlight(state: false)
+    func menuNeedsUpdate(_ openingMenu: NSMenu) {
+        // The current event is the click (or key press) that is opening the menu.
+        menu.prepareToOpen(with: NSApp.currentEvent)
     }
 
     func hide() {

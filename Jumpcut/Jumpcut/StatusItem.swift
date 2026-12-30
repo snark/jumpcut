@@ -10,32 +10,56 @@ import Cocoa
 class StatusItem {
     private var statusItem: NSStatusItem?
     private var visibilityObserver: NSKeyValueObservation?
-    private var launchVisibilityApplied = false
     var onBlocked: ((_ afterUserAsked: Bool) -> Void)?
-    // The menuIcon value last applied, so repeated calls do nothing.
     private var appliedIcon: Int?
+    private var appliedHidden: Bool?
+    // The menu the item opens. Set before the first setVisibility().
+    var menu: NSMenu?
+    private var shownByUserAt: Date?
 
-    func setVisibility() {
-        if Settings.bool(.hideStatusItem) {
-            hide()
-        } else {
-            show()
+    // Hiding the status item removes the preferred position key, meaning that it's
+    // restored in a different place (potentially under the notch). We keep a copy
+    // of this value and put it back when restoring the status item.
+    private static let autosaveName = "JumpcutStatusItem"
+    private static let positionKey = "NSStatusItem Preferred Position \(autosaveName)"
+    private static let savedPositionKey = "savedStatusItemPosition"
+
+    private func savePosition() {
+        let defaults = UserDefaults.standard
+        if let position = defaults.object(forKey: StatusItem.positionKey) {
+            defaults.set(position, forKey: StatusItem.savedPositionKey)
         }
-        launchVisibilityApplied = true
     }
 
-    // The item is made by setVisibility(), so a hidden icon never appears at launch.
+    private func restorePosition() {
+        let defaults = UserDefaults.standard
+        if defaults.object(forKey: StatusItem.positionKey) == nil,
+           let position = defaults.object(forKey: StatusItem.savedPositionKey) {
+            defaults.set(position, forKey: StatusItem.positionKey)
+        }
+    }
+
     init() {}
 
-    public func displayMenu(_ activeMenu: NSMenu) {
-        guard statusItem != nil else {
+    func setVisibility() {
+        let hidden = Settings.bool(.hideStatusItem)
+        guard hidden != appliedHidden else {
             return
         }
-        statusItem!.highlightMode = true // Highlight bodge: Stop the highlight flicker (see async call below).
-        statusItem!.button?.isHighlighted = true
-        statusItem!.menu = activeMenu
-        statusItem!.popUpMenu(activeMenu)
-        statusItem!.menu = nil // Otherwise clicks won't be processed again
+        appliedHidden = hidden
+        guard let item = statusItem else {
+            restorePosition()
+            makeItem(visible: !hidden)
+            savePosition()
+            return
+        }
+        if hidden {
+            savePosition()
+        } else {
+            restorePosition()
+            shownByUserAt = Date()
+        }
+        item.isVisible = !hidden
     }
 
     func updateIcon() {
@@ -54,66 +78,32 @@ class StatusItem {
         }
     }
 
-    private func makeItem() {
-        let delegate = AppDelegate.shared
+    private func makeItem(visible: Bool) {
         statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
         updateIcon()
-        statusItem!.button?.action = #selector(delegate.statusItemClicked(sender:))
-        // Left clicks act on mouse-down; right and other clicks on mouse-up. Acting on
-        // right mouse-down needs two right clicks to open the menu.
-        statusItem!.button?.sendAction(on: [
-            NSEvent.EventTypeMask.leftMouseDown,
-            NSEvent.EventTypeMask.rightMouseUp,
-            NSEvent.EventTypeMask.otherMouseUp
-        ])
+        statusItem!.menu = menu
         statusItem!.behavior = .removalAllowed
-        // The autosave name keeps the icon's position when the item is made again.
-        statusItem!.autosaveName = "JumpcutStatusItem"
-        statusItem!.isVisible = true
-        let afterUserAsked = launchVisibilityApplied
+        statusItem!.autosaveName = StatusItem.autosaveName
+        // Set before observing, so that this does not count as a change.
+        statusItem!.isVisible = visible
         visibilityObserver = statusItem!.observe(\.isVisible, options: [.new]) { [weak self] _, change in
-            guard change.newValue == false else {
+            guard change.newValue == false, !Settings.bool(.hideStatusItem) else {
                 return
             }
-            // The below is to handle setting our user preference if the user has
-            // removed the status item from the menu bar with Command-drag. This
-            // is potentially vulnerable to false positives, but that's probably
-            // an acceptable tradeoff.
             var blocked = false
             if #available(macOS 26, *) {
                 blocked = !NSEvent.modifierFlags.contains(.command)
             }
+            let afterUserAsked = self?.shownByUserAt.map { Date().timeIntervalSince($0) < 2 } ?? false
             // Act after AppKit finishes the notification.
             DispatchQueue.main.async {
                 if blocked {
                     self?.onBlocked?(afterUserAsked)
                 } else {
                     UserDefaults.standard.set(true, forKey: SettingsPath.hideStatusItem.rawValue)
-                    self?.hide()
                 }
             }
         }
-    }
-
-    public func hide() {
-        guard let item = statusItem else {
-            return
-        }
-        visibilityObserver = nil
-        NSStatusBar.system.removeStatusItem(item)
-        statusItem = nil
-        appliedIcon = nil
-    }
-
-    func show() {
-        guard statusItem == nil else {
-            return
-        }
-        makeItem()
-    }
-
-    func setHighlight(state: Bool) {
-        self.statusItem?.button?.highlight(state)
     }
 
 }

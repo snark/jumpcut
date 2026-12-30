@@ -8,34 +8,58 @@
 import Cocoa
 
 public class MenuManager {
-    @IBOutlet public var standard: NSMenu!
-    @IBOutlet public var alt: NSMenu!
+    public let statusMenu = NSMenu()
     weak private var delegate: AppDelegate?
+    private var stack: ClippingStack?
+    private var showingAlternate = false
 
+    // The event that opened the menu; nil if it was not opened by a click.
     public var triggerEvent: NSEvent?
 
     init() {
-        standard = NSMenu()
-        alt = NSMenu()
         delegate = AppDelegate.shared
-        standard.delegate = delegate
-        alt.delegate = delegate
+        statusMenu.delegate = delegate
     }
 
-    private func checkToggle() -> Bool {
-        guard let event = self.triggerEvent,
-              let trigger = Settings.string(.menuBehaviorFlags)
-        else {
+    // A right click, or a Control-click (the Mac's right click on a one-button mouse).
+    private static func isRightClick(_ event: NSEvent) -> Bool {
+        return event.type == .rightMouseDown
+            || (event.type == .leftMouseDown && event.modifierFlags.contains(.control))
+    }
+
+    // Does this click ask for the alternate menu?
+    private func wantsAlternate(_ event: NSEvent) -> Bool {
+        switch MenuBehaviorFlags(rawValue: Settings.string(.menuBehaviorFlags) ?? "") ?? .none {
+        case .rightAlt, .rightAltShiftToggle:
+            return MenuManager.isRightClick(event)
+        case .shiftAlt, .shiftAltRightToggle:
+            return event.modifierFlags.contains(.shift)
+        case .none:
             return false
         }
-        switch MenuBehaviorFlags(rawValue: trigger) ?? .none {
+    }
+
+    // Does this click toggle paste in the standard menu?
+    private func checkToggle() -> Bool {
+        guard let event = triggerEvent else {
+            return false
+        }
+        switch MenuBehaviorFlags(rawValue: Settings.string(.menuBehaviorFlags) ?? "") ?? .none {
         case .rightAltShiftToggle:
             return event.modifierFlags.contains(.shift)
         case .shiftAltRightToggle:
-            return event.type == NSEvent.EventType.rightMouseUp
+            return MenuManager.isRightClick(event)
         default:
             return false
         }
+    }
+
+    // Called from menuNeedsUpdate(_:), with the event that is opening the menu.
+    public func prepareToOpen(with event: NSEvent?) {
+        let isClick = event.map { [.leftMouseDown, .rightMouseDown, .otherMouseDown].contains($0.type) } ?? false
+        triggerEvent = isClick ? event : nil
+        showingAlternate = triggerEvent.map(wantsAlternate) ?? false
+        fillMenu()
     }
 
     public func shouldSelectionPaste() -> Bool {
@@ -88,25 +112,26 @@ public class MenuManager {
     }
 
     public func rebuild(stack: ClippingStack) {
-        standard.removeAllItems()
-        alt.removeAllItems()
-        if stack.isEmpty() {
-            for which in [alt!, standard!] {
-                which.addItem(withTitle: "<None>", action: nil, keyEquivalent: "")
-                which.item(at: 0)!.isEnabled = false
-            }
-        } else {
+        self.stack = stack
+        fillMenu()
+    }
+
+    private func fillMenu() {
+        statusMenu.removeAllItems()
+        if let stack, !stack.isEmpty() {
             let clippings = stack.firstItems(n: Settings.integer(.displayNum))
             // No need to call this N times
             let pasteEnabled = AXIsProcessTrusted()
             for clipping in clippings {
-                standard.addItem(standardItem(forClipping: clipping))
-                alt.addItem(altItem(forClipping: clipping, pasteEnabled: pasteEnabled))
+                statusMenu.addItem(showingAlternate
+                    ? altItem(forClipping: clipping, pasteEnabled: pasteEnabled)
+                    : standardItem(forClipping: clipping))
             }
+        } else {
+            statusMenu.addItem(withTitle: "<None>", action: nil, keyEquivalent: "")
+            statusMenu.item(at: 0)!.isEnabled = false
         }
-        for which in [alt!, standard!] {
-            addFixedMenuItems(menu: which)
-        }
+        addFixedMenuItems(menu: statusMenu)
     }
 
     func addFixedMenuItems(menu: NSMenu) {
