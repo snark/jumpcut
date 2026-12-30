@@ -59,10 +59,12 @@ class StatusItem {
         statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
         updateIcon()
         statusItem!.button?.action = #selector(delegate.statusItemClicked(sender:))
+        // Left clicks act on mouse-down; right and other clicks on mouse-up. Acting on
+        // right mouse-down needs two right clicks to open the menu.
         statusItem!.button?.sendAction(on: [
             NSEvent.EventTypeMask.leftMouseDown,
-            NSEvent.EventTypeMask.rightMouseDown,
-            NSEvent.EventTypeMask.otherMouseDown
+            NSEvent.EventTypeMask.rightMouseUp,
+            NSEvent.EventTypeMask.otherMouseUp
         ])
         statusItem!.behavior = .removalAllowed
         // The autosave name keeps the icon's position when the item is made again.

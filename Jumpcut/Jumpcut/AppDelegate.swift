@@ -155,7 +155,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, SPUStandardU
             wanted = MenuBehaviorFlags.none
         }
         if wanted == MenuBehaviorFlags.rightAlt || wanted == MenuBehaviorFlags.rightAltShiftToggle {
-            return event.type == NSEvent.EventType.rightMouseDown
+            return event.type == NSEvent.EventType.rightMouseUp
         } else if wanted == MenuBehaviorFlags.shiftAlt || wanted == MenuBehaviorFlags.shiftAltRightToggle {
             return event.modifierFlags.contains(.shift)
         } else {

@@ -48,7 +48,7 @@ final class GeneralPreferenceViewController: NSViewController, PreferencePane {
         let options = [
             (title: "None", value: MenuBehaviorFlags.none.rawValue),
             (title: "Right click for additional options", value: MenuBehaviorFlags.rightAlt.rawValue),
-            (title: "…and shift click to toggle paste",
+            (title: "…and shift click to toggle-paste",
              value: MenuBehaviorFlags.rightAltShiftToggle.rawValue),
             (title: "Shift click for additional options", value: MenuBehaviorFlags.shiftAlt.rawValue),
             (title: "…and right click to toggle-paste",

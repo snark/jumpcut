@@ -23,8 +23,19 @@ public class MenuManager {
     }
 
     private func checkToggle() -> Bool {
-        guard let event = self.triggerEvent else { return false }
-        return delegate?.checkMenuBehavior(event) ?? false
+        guard let event = self.triggerEvent,
+              let trigger = UserDefaults.standard.string(forKey: SettingsPath.menuBehaviorFlags.rawValue)
+        else {
+            return false
+        }
+        switch MenuBehaviorFlags(rawValue: trigger) ?? .none {
+        case .rightAltShiftToggle:
+            return event.modifierFlags.contains(.shift)
+        case .shiftAltRightToggle:
+            return event.type == NSEvent.EventType.rightMouseUp
+        default:
+            return false
+        }
     }
 
     public func shouldSelectionPaste() -> Bool {
