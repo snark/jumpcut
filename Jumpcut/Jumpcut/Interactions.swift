@@ -37,7 +37,7 @@ public class Interactions: NSObject {
                 }
             }
         })
-        bezel.setKeyDownHandler(handler: {(event: NSEvent) -> Void in
+        bezel.setKeyDownHandler(handler: {(event: NSEvent) in
             // Note that the event.keyCode is locale-independent; it gives us
             // the ANSI-standard keycode, representing the QWERTY layout. To
             // handle things otherwise, we'll do a lookup in Sauce.
