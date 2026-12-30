@@ -254,14 +254,11 @@ private class ClippingStore: NSObject {
         if let data = try? Data(contentsOf: path!) {
             do {
                 savedValues = try PropertyListDecoder().decode(JCEngine.self, from: data)
-                for clipDict in savedValues.jcList.reversed() {
-                    let clipIsEmpty = clipDict.Contents.trimmingCharacters(
-                        in: .whitespacesAndNewlines
-                    ).isEmpty
-                    if !clipIsEmpty || allowWhitespace {
-                        self.add(item: clipDict.Contents)
-                    }
+                // Build the list without using add(), to avoid needless writing.
+                let loaded = savedValues.jcList.filter { clipDict in
+                    allowWhitespace || !clipDict.Contents.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
                 }
+                clippings = loaded.prefix(maxLength).map { Clipping(string: $0.Contents) }
             } catch {
                 print("Unable to load clippings store plist")
             }
