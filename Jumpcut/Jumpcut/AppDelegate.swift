@@ -259,10 +259,10 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, SPUStandardU
             )
             hotKey!.keyDownHandler = {
                 guard !self.mainHotkeyIsRecording else {
-                    // We're recording, so don't activate the bezel.
+                    // We're recording, so don't activate the bezel
                     return
                 }
-                if !self.bezel.shown {
+                if !self.bezel.shown {
                     self.interactions.displayBezelAtPosition(position: self.stack.position)
                 } else {
                     self.stack.down()

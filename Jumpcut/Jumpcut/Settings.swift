@@ -188,10 +188,10 @@ public class Settings: NSObject {
         userDefaults.register(
             defaults: settingsDefaults
         )
-     }
+    }
 
     class func reset() {
-        _ = settingsDefaults.map {
+        settingsDefaults.forEach {
             UserDefaults.standard.removeObject(forKey: $0.key)
         }
         registerDefaults()
@@ -201,7 +201,7 @@ public class Settings: NSObject {
                 print("SMLoginItemSetEnabled for \(helper) (false) failed")
             #endif
         }
-     }
+    }
 
     private func setAttributedTitle(button: NSButton, title: String) {
         let font = NSFont.systemFont(ofSize: NSFont.systemFontSize)

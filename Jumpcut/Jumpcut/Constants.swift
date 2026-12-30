@@ -21,7 +21,7 @@ struct Constants {
         static let cannotSaveWarning = """
         In order to save clippings, Jumpcut must have write access to the "Jumpcut" \
         directory in your Application Support directory (found in your User directory's \
-        Library directory). Without this access Jumpcut cannot save your historys.
+        Library directory). Without this access Jumpcut cannot save your history.
         """
 
         static let skipSave = """

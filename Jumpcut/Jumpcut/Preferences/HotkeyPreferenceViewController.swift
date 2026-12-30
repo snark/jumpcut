@@ -32,6 +32,6 @@ final class HotkeyPreferenceViewController: NSViewController, PreferencePane {
         NSLayoutConstraint.activate([
             grid.leadingAnchor.constraint(greaterThanOrEqualTo: self.view.leadingAnchor, constant: 24),
             grid.topAnchor.constraint(greaterThanOrEqualTo: self.view.topAnchor, constant: 24)
-       ])
+        ])
     }
 }
