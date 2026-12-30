@@ -72,6 +72,9 @@ class Pasteboard {
         }
         changeCount = gpb.changeCount
         var found: String?
+        let ignoreSensitive = Settings.bool(.ignoreSensitiveClippingTypes)
+        let ignoreLarge = Settings.bool(.ignoreLargeClippings)
+        let allowWhitespace = Settings.bool(.allowWhitespaceClippings)
         for item in (gpb.pasteboardItems!) {
             /*
              We have a number of possible cases where we don't want to trigger our
@@ -91,9 +94,6 @@ class Pasteboard {
              the pasteboard to remove a transient change, or it was present when the
              stack was cleared, or the user simply copied twice.)
              */
-            let ignoreSensitive = Settings.bool(.ignoreSensitiveClippingTypes)
-            let ignoreLarge = Settings.bool(.ignoreLargeClippings)
-            let allowWhitespace = Settings.bool(.allowWhitespaceClippings)
             if let itemString = item.string(forType: .string) {
                 if
                     (allowWhitespace || !itemString.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty) &&
