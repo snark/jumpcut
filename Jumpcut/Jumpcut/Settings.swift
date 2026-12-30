@@ -127,18 +127,14 @@ private class NotifyingRecorderControl: RecorderControl, RecorderControlDelegate
     func recorderControlDidBeginRecording(_ aControl: RecorderControl) {
         if let myKey = key {
             let message = "recorderBeganRecording.\(myKey)"
-            NotificationCenter.default
-                        .post(name: NSNotification.Name(message),
-                         object: nil)
+            NotificationCenter.default.post(name: Notification.Name(message), object: nil)
         }
     }
 
     func recorderControlDidEndRecording(_ aControl: RecorderControl) {
         if let myKey = key {
             let message = "recorderEndedRecording.\(myKey)"
-            NotificationCenter.default
-                        .post(name: NSNotification.Name(message),
-                         object: nil)
+            NotificationCenter.default.post(name: Notification.Name(message), object: nil)
         }
     }
 
@@ -184,6 +180,21 @@ public class Settings: NSObject {
     let standardDefaults = UserDefaults.standard
     let continuous = [NSBindingOption.continuouslyUpdatesValue: true]
 
+    // Helper functions to avoid repeating lengthier `forKey: foo.rawValue`
+    // declarations repeatedly. If we end up with another type in use (e.g.
+    // floats) we should handle it the same way.
+    static func bool(_ key: SettingsPath) -> Bool {
+        return UserDefaults.standard.bool(forKey: key.rawValue)
+    }
+
+    static func integer(_ key: SettingsPath) -> Int {
+        return UserDefaults.standard.integer(forKey: key.rawValue)
+    }
+
+    static func string(_ key: SettingsPath) -> String? {
+        return UserDefaults.standard.string(forKey: key.rawValue)
+    }
+
     class func registerDefaults() {
         let userDefaults = UserDefaults.standard
         userDefaults.register(
@@ -220,16 +231,7 @@ public class Settings: NSObject {
     }
 
     func checkbox(title: String, key: SettingsPath, target: AnyObject?, action: Selector?) -> NSButton {
-        var button: NSButton
-        if #available(macOS 10.12, *) {
-            button = NSButton(checkboxWithTitle: title, target: target, action: action)
-        } else {
-            button = NSButton()
-            button.setButtonType(NSButton.ButtonType.switch)
-            button.action = action
-            button.target = target
-            setAttributedTitle(button: button, title: title)
-        }
+        let button = NSButton(checkboxWithTitle: title, target: target, action: action)
         button.bind(.value, to: standardDefaults, withKeyPath: key.rawValue, options: continuous)
         return button
     }
@@ -256,19 +258,7 @@ public class Settings: NSObject {
     }
 
     private func makeLabel(title: String) -> NSTextField {
-        var label: NSTextField
-        if #available(macOS 10.12, *) {
-            label = NSTextField(labelWithString: title)
-        } else {
-            label = NSTextField()
-            label.stringValue = title
-            label.textColor = NSColor.labelColor
-            label.backgroundColor = .clear
-            label.drawsBackground = false
-            label.alignment = .natural
-            label.font = NSFont.systemFont(ofSize: NSFont.systemFontSize(for: label.controlSize))
-            label.lineBreakMode = .byClipping
-        }
+        let label: NSTextField = NSTextField(labelWithString: title)
         return label
     }
 

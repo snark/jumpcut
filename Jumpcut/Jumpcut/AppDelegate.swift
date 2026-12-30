@@ -54,10 +54,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, SPUStandardU
 
         Alerts.checkSaveAccess(for: stack)
 
-        let checkForUpdates = UserDefaults.standard.value(
-            forKey: SettingsPath.checkForUpdates.rawValue
-        ) as? Bool ?? false
-        if checkForUpdates {
+        if Settings.bool(.checkForUpdates) {
             checkSparkle(background: true)
         }
 
@@ -80,8 +77,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, SPUStandardU
 
         // Hard to double-click an icon in debug mode!
         #if DEBUG
-        let headless = UserDefaults.standard.value(forKey: SettingsPath.hideStatusItem.rawValue) as? Bool ?? false
-        if headless {
+        if Settings.bool(.hideStatusItem) {
             openPreferencesWindow(sender: self)
         }
         #endif
@@ -102,7 +98,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, SPUStandardU
         NotificationCenter.default.addObserver(
             self,
             selector: #selector(updateKeyboardCodes),
-            name: NSNotification.Name.SauceSelectedKeyboardKeyCodesChanged,
+            name: Notification.Name.SauceSelectedKeyboardKeyCodesChanged,
             object: nil
         )
     }
@@ -146,14 +142,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, SPUStandardU
     }
 
     func checkMenuBehavior(_ event: NSEvent) -> Bool {
-        let wanted: MenuBehaviorFlags
-        if let trigger = (
-            UserDefaults.standard.value(forKey: SettingsPath.menuBehaviorFlags.rawValue) as? String
-        ) {
-            wanted = MenuBehaviorFlags(rawValue: trigger) ?? MenuBehaviorFlags.none
-        } else {
-            wanted = MenuBehaviorFlags.none
-        }
+        let wanted = MenuBehaviorFlags(rawValue: Settings.string(.menuBehaviorFlags) ?? "") ?? .none
         if wanted == MenuBehaviorFlags.rightAlt || wanted == MenuBehaviorFlags.rightAltShiftToggle {
             return event.type == NSEvent.EventType.rightMouseUp
         } else if wanted == MenuBehaviorFlags.shiftAlt || wanted == MenuBehaviorFlags.shiftAltRightToggle {
@@ -272,9 +261,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, SPUStandardU
         if stack.itemAt(position: 0) == nil
             || stack.itemAt(position: 0)!.fullText != pasteboard.lastFound! {
             stack.add(item: pasteboard.lastFound!)
-            if UserDefaults.standard.value(
-                forKey: SettingsPath.bezelToTop.rawValue
-            ) as? Int ?? 1 == 1 {
+            if Settings.integer(.bezelToTop) == 1 {
                 stack.position = 0
             } else {
                 stack.position += 1
@@ -334,4 +321,14 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, SPUStandardU
         // Insert code here to tear down your application
     }
 
+}
+
+extension AppDelegate {
+    // The app's delegate, which main.swift sets before the app runs.
+    static var shared: AppDelegate {
+        guard let delegate = NSApp.delegate as? AppDelegate else {
+            preconditionFailure("NSApp.delegate is not Jumpcut's AppDelegate")
+        }
+        return delegate
+    }
 }

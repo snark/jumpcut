@@ -25,16 +25,14 @@ public class Interactions: NSObject {
         self.stack = stack
         self.menu = menu
         self.bezel = bezel
-        self.delegate = (NSApplication.shared.delegate as? AppDelegate)!
+        self.delegate = AppDelegate.shared
     }
 
     // HOTKEY
     func setHotkeyHandlers() {
         bezel.setMetaKeyReleaseHandler(handler: {
-            if let sticky = UserDefaults.standard.value(forKey: SettingsPath.stickyBezel.rawValue) as? Bool {
-                if !sticky {
-                    self.bezelSelection()
-                }
+            if !Settings.bool(.stickyBezel) {
+                self.bezelSelection()
             }
         })
         bezel.setKeyDownHandler(handler: {(event: NSEvent) in
@@ -85,9 +83,7 @@ public class Interactions: NSObject {
         } else {
             place(clipping!)
         }
-        let moveToTop = UserDefaults.standard.value(
-            forKey: SettingsPath.moveClippingsAfterUse.rawValue
-        ) as? Bool ?? false
+        let moveToTop = Settings.bool(.moveClippingsAfterUse)
         if moveToTop {
             stack.moveItemToTop(position: stack.position)
             stack.position = 0
@@ -219,9 +215,7 @@ public class Interactions: NSObject {
         } else {
             place(clipping!)
         }
-        let moveToTop = UserDefaults.standard.value(
-            forKey: SettingsPath.moveClippingsAfterUse.rawValue
-        ) as? Bool ?? false
+        let moveToTop = Settings.bool(.moveClippingsAfterUse)
         if moveToTop {
             stack.moveItemToTop(position: idx)
             if idx == stack.position {
@@ -289,7 +283,7 @@ public class Interactions: NSObject {
     }
 
     @objc public func clearAll(sender: AnyObject?) {
-        let ask = UserDefaults.standard.value(forKey: SettingsPath.askBeforeClearingClippings.rawValue) as? Bool ?? true
+        let ask = Settings.bool(.askBeforeClearingClippings)
         if ask {
             let alert = Alerts.clearAllWarning()
             let response = alert.runModal()

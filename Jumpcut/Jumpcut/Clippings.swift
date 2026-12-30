@@ -62,7 +62,7 @@ public class ClippingStack: NSObject {
     override init() {
         self.store = ClippingStore()
         super.init()
-        maxLength = UserDefaults.standard.integer(forKey: SettingsPath.rememberNum.rawValue)
+        maxLength = Settings.integer(.rememberNum)
     }
 
     func checkWriteAccess() -> Bool {
@@ -110,10 +110,8 @@ public class ClippingStack: NSObject {
         if newPosition < store.count {
             position = newPosition
         } else {
-            if let wraparound = UserDefaults.standard.value(forKey: SettingsPath.wraparoundBezel.rawValue) as? Bool {
-                if wraparound {
-                    position = 0
-                }
+            if Settings.bool(.wraparoundBezel) {
+                position = 0
             }
         }
     }
@@ -145,10 +143,8 @@ public class ClippingStack: NSObject {
         if newPosition >= 0 {
             position = newPosition
         } else {
-            if let wraparound = UserDefaults.standard.value(forKey: SettingsPath.wraparoundBezel.rawValue) as? Bool {
-                if wraparound {
-                    position = store.count - 1
-                }
+            if Settings.bool(.wraparoundBezel) {
+                position = store.count - 1
             }
         }
     }
@@ -214,7 +210,7 @@ private class ClippingStore: NSObject {
     override init() {
         // TK: We will eventually be switching this out to use SQLite3, but for
         // now we'll use a hardcoded path to a property list.
-        skipSave = UserDefaults.standard.value(forKey: SettingsPath.skipSave.rawValue) as? Bool ?? false
+        skipSave = Settings.bool(.skipSave)
         if let jumpcutSupportDir = ClippingStore.getSupportDir() {
             plistUrl = jumpcutSupportDir.appendingPathComponent("JCEngine.save")
         } else {
@@ -248,9 +244,7 @@ private class ClippingStore: NSObject {
             return
         }
         var savedValues: JCEngine
-        let allowWhitespace = UserDefaults.standard.value(
-            forKey: SettingsPath.allowWhitespaceClippings.rawValue
-        ) as? Bool ?? false
+        let allowWhitespace = Settings.bool(.allowWhitespaceClippings)
         if let data = try? Data(contentsOf: path!) {
             do {
                 savedValues = try PropertyListDecoder().decode(JCEngine.self, from: data)
@@ -280,9 +274,9 @@ private class ClippingStore: NSObject {
             counter += 1
         }
         let data = JCEngine(
-            displayNum: UserDefaults.standard.value(forKey: SettingsPath.displayNum.rawValue) as? Int ?? 10,
+            displayNum: Settings.integer(.displayNum),
             jcList: items,
-            rememberNum: UserDefaults.standard.integer(forKey: SettingsPath.rememberNum.rawValue),
+            rememberNum: Settings.integer(.rememberNum),
             version: Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "Unknown"
         )
         let encoder = PropertyListEncoder()

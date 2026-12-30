@@ -82,9 +82,7 @@ public class Bezel {
 
     public func shouldSelectionPaste() -> Bool {
         // Unlike the menu manager version, there's no toggling.
-        let paste =
- UserDefaults.standard.value(forKey: SettingsPath.bezelSelectionPastes.rawValue) as? Bool ?? false
-        return paste
+        return Settings.bool(.bezelSelectionPastes)
     }
 
     public func setKeyDownHandler(handler: @escaping (NSEvent) -> Void) {
@@ -290,8 +288,7 @@ private class Outlet {
         var useAlign = align
         paragraph.lineSpacing = 1.2
         if useAlign == nil {
-            let pref = UserDefaults.standard.object(forKey: SettingsPath.bezelAlignment.rawValue) as? String
-            useAlign = BezelAlignment(rawValue: pref ?? BezelAlignment.center.rawValue) ?? BezelAlignment.center
+            useAlign = BezelAlignment(rawValue: Settings.string(.bezelAlignment) ?? "") ?? .center
         }
         switch useAlign {
         case .smartAlign:

@@ -16,7 +16,7 @@ class StatusItem {
     private var appliedIcon: Int?
 
     func setVisibility() {
-        if UserDefaults.standard.bool(forKey: SettingsPath.hideStatusItem.rawValue) {
+        if Settings.bool(.hideStatusItem) {
             hide()
         } else {
             show()
@@ -39,7 +39,7 @@ class StatusItem {
     }
 
     func updateIcon() {
-        let pref = UserDefaults.standard.integer(forKey: SettingsPath.menuIcon.rawValue)
+        let pref = Settings.integer(.menuIcon)
         guard let button = statusItem?.button, pref != appliedIcon else {
             return
         }
@@ -55,7 +55,7 @@ class StatusItem {
     }
 
     private func makeItem() {
-        let delegate = (NSApplication.shared.delegate as? AppDelegate)!
+        let delegate = AppDelegate.shared
         statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
         updateIcon()
         statusItem!.button?.action = #selector(delegate.statusItemClicked(sender:))

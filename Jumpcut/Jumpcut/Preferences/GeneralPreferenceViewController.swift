@@ -97,7 +97,7 @@ final class GeneralPreferenceViewController: NSViewController, PreferencePane {
     private func makeSparkleRow(settings: Settings) -> NSStackView {
         let autoCheck = settings.checkbox(title: "Automatically check for updates", key: SettingsPath.checkForUpdates)
         let checkNowButton = NSButton()
-        let delegate = (NSApplication.shared.delegate as? AppDelegate)!
+        let delegate = AppDelegate.shared
         checkNowButton.title = "Check Now"
         checkNowButton.target = delegate
         checkNowButton.action = #selector(delegate.checkSparkle(sender:))

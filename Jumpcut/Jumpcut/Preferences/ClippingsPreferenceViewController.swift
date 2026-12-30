@@ -45,9 +45,7 @@ final class ClippingsPreferenceViewController: NSViewController, PreferencePane 
             title: "Move clippings to top after use",
             key: SettingsPath.moveClippingsAfterUse
         )
-        skipSaveButton!.state = UserDefaults.standard.value(
-            forKey: SettingsPath.skipSave.rawValue
-        ) as? Bool ?? false ? .on : .off
+        skipSaveButton!.state = Settings.bool(.skipSave) ? .on : .off
         let grid = NSStackView(views: [ btn1, btn2, skipSaveButton!, btn4, btn5 ])
         grid.orientation = .vertical
         grid.alignment = .leading
@@ -59,8 +57,8 @@ final class ClippingsPreferenceViewController: NSViewController, PreferencePane 
     }
 
     @objc func toggleSkipSave(sender: Any?) {
-        let delegate = (NSApplication.shared.delegate as? AppDelegate)!
-        let skipOn = UserDefaults.standard.value(forKey: SettingsPath.skipSave.rawValue) as? Bool ?? false
+        let delegate = AppDelegate.shared
+        let skipOn = Settings.bool(.skipSave)
         guard delegate.stackEmpty() else {
             let alert = NSAlert()
             alert.alertStyle = .warning

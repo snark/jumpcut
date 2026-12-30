@@ -11,7 +11,7 @@ public class HotkeyListeners {
     weak private var delegate: AppDelegate!
 
     init() {
-        self.delegate = (NSApplication.shared.delegate as? AppDelegate)!
+        self.delegate = AppDelegate.shared
     }
 
     func startRecorderListeners() {
@@ -19,11 +19,11 @@ public class HotkeyListeners {
         // by observing when we start and end our recordings.
         NotificationCenter.default.addObserver(self,
                                                selector: #selector(mainHotkeyBeganRecording),
-                                               name: NSNotification.Name("recorderBeganRecording.mainHotkey"),
+                                               name: Notification.Name("recorderBeganRecording.mainHotkey"),
                                                object: nil)
         NotificationCenter.default.addObserver(self,
                                                selector: #selector(mainHotkeyEndedRecording),
-                                               name: NSNotification.Name("recorderEndedRecording.mainHotkey"),
+                                               name: Notification.Name("recorderEndedRecording.mainHotkey"),
                                                object: nil)
     }
 

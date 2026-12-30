@@ -91,11 +91,9 @@ class Pasteboard {
              the pasteboard to remove a transient change, or it was present when the
              stack was cleared, or the user simply copied twice.)
              */
-            let ignoreSensitive = UserDefaults.standard.bool(forKey: SettingsPath.ignoreSensitiveClippingTypes.rawValue)
-            let ignoreLarge = UserDefaults.standard.bool(forKey: SettingsPath.ignoreLargeClippings.rawValue)
-            let allowWhitespace = UserDefaults.standard.value(
-                forKey: SettingsPath.allowWhitespaceClippings.rawValue
-            ) as? Bool ?? false
+            let ignoreSensitive = Settings.bool(.ignoreSensitiveClippingTypes)
+            let ignoreLarge = Settings.bool(.ignoreLargeClippings)
+            let allowWhitespace = Settings.bool(.allowWhitespaceClippings)
             if let itemString = item.string(forType: .string) {
                 if
                     (allowWhitespace || !itemString.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty) &&

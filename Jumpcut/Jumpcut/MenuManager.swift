@@ -17,14 +17,14 @@ public class MenuManager {
     init() {
         standard = NSMenu()
         alt = NSMenu()
-        delegate = (NSApplication.shared.delegate as? AppDelegate)!
+        delegate = AppDelegate.shared
         standard.delegate = delegate
         alt.delegate = delegate
     }
 
     private func checkToggle() -> Bool {
         guard let event = self.triggerEvent,
-              let trigger = UserDefaults.standard.string(forKey: SettingsPath.menuBehaviorFlags.rawValue)
+              let trigger = Settings.string(.menuBehaviorFlags)
         else {
             return false
         }
@@ -39,8 +39,7 @@ public class MenuManager {
     }
 
     public func shouldSelectionPaste() -> Bool {
-        var paste =
- UserDefaults.standard.value(forKey: SettingsPath.menuSelectionPastes.rawValue) as? Bool ?? false
+        var paste = Settings.bool(.menuSelectionPastes)
         if checkToggle() {
             paste = !paste
         }
@@ -97,13 +96,7 @@ public class MenuManager {
                 which.item(at: 0)!.isEnabled = false
             }
         } else {
-            let displaySize: Int
-            if let displayNum = UserDefaults.standard.value(forKey: SettingsPath.displayNum.rawValue) as? Int {
-                displaySize = displayNum
-            } else {
-                displaySize = 10
-            }
-            let clippings = stack.firstItems(n: displaySize)
+            let clippings = stack.firstItems(n: Settings.integer(.displayNum))
             // No need to call this N times
             let pasteEnabled = AXIsProcessTrusted()
             for clipping in clippings {

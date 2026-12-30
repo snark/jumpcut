@@ -27,7 +27,7 @@ public class Alerts {
     // asked not to be reminded.
     static func checkAccessibility() {
         guard !AXIsProcessTrusted(),
-              UserDefaults.standard.bool(forKey: SettingsPath.askForAccessibility.rawValue)
+              Settings.bool(.askForAccessibility)
         else {
             return
         }
@@ -55,7 +55,7 @@ public class Alerts {
         // due to a system preference. If the user just turned the icon on, let's
         // always tell them what happened, per the principle of least surprise.
         // Otherwise, we'll respect "Do not remind me again".
-        let ask = UserDefaults.standard.bool(forKey: SettingsPath.askWhenMenuBarBlocked.rawValue)
+        let ask = Settings.bool(.askWhenMenuBarBlocked)
         guard !menuBarBlockedShown, afterUserAsked || ask else {
             return
         }
