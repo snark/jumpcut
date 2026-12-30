@@ -3,6 +3,33 @@
 Jumpcut predates the widespread adoption of semantic versioning; as such,
 pre-1.0 releases are numbered as 0.XX.
 
+## [0.85] - 2026-12-30
+### Changed
+- Jumpcut now requires macOS 10.13 (High Sierra) or later.
+- The Sparkle auto-update library has been updated to 2.9.6, a version which
+does not have any security advisories for the distribution mechanisms used by
+Jumpcut.
+### Rewritten
+- Jumpcut no longer takes focus when the bezel displays, making it less likely
+to return to an incorrect window. It now uses more sophisticated mechanisms to
+determine which screen is being worked on, in order to show the bezel in the
+appropriate location in multi-monitor setups.
+### Fixed
+- A number of edge cases involving the status bar display have been addressed;
+for instance, right-click behavior (showing the alternate menu) should be more
+consistant and control-click should now reliably behave as right-click.
+- The bezel now appears over full-screen applications.
+- The preference icons now appear correctly in dark mode.
+- A regression removing the application's name from the bundle was undone, so
+Jumpcut will again appear correctly in the Activity Monitor.
+- Certain edge cases in how Jumpcut sends a command-V keystroke in some
+applications and keyboard layouts should now be fixed.
+### Added
+- An alert is now shown if the menu bar item is suppressed via System Settings
+in Tahoe or post-Tahoe versions of macOS.
+- Jumpcut tracks the position of its menu item and restores it if hidden, then
+shown, via the "Hide menu icon" preference.
+
 ## [0.84] - 2023-12-04
 ### Fixed
 - Jumpcut now creates an Application Support directory if one is not
@@ -75,7 +102,7 @@ years to come.
 ### Changed
 - Target macOS/OS X version is now 10.11 (permanently, this time).
 - New icon by John Kenzie. Thanks, Johnny!
-- Switch to mainline (non-forked) version of ShortcutRecord. 
+- Switch to mainline (non-forked) version of ShortcutRecord.
 - Jumpcut now uses Swift Package Manager instead of vendored libraries for
 Sparkle and ShortcutRecorder.
 - We now use the HotKey, Preference, and Sauce Swift libraries.
