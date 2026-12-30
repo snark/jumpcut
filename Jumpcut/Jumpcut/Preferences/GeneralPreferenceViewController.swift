@@ -145,6 +145,7 @@ final class GeneralPreferenceViewController: NSViewController, PreferencePane {
             grid.leadingAnchor.constraint(greaterThanOrEqualTo: self.view.leadingAnchor, constant: 24),
             grid.topAnchor.constraint(greaterThanOrEqualTo: self.view.topAnchor, constant: 24),
             grid.widthAnchor.constraint(equalTo: self.view.widthAnchor, constant: -48),
+            grid.bottomAnchor.constraint(equalTo: self.view.bottomAnchor, constant: -24),
             stepperViews.leadingAnchor.constraint(equalTo: grid.leadingAnchor, constant: 10),
             sparkleRow.widthAnchor.constraint(equalTo: grid.widthAnchor),
             resetRow.widthAnchor.constraint(equalTo: grid.widthAnchor)
