@@ -37,7 +37,6 @@
 		AA98061130E498F9009A639D /* FocusedWindow.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA98061030E498F9009A639D /* FocusedWindow.swift */; };
 		AA98061330E4A4FD009A639D /* BezelAppearance.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA98061230E4A4FD009A639D /* BezelAppearance.swift */; };
 		AA9CB9F52AF719CE00ADA6C1 /* LaunchAtLogin in Frameworks */ = {isa = PBXBuildFile; productRef = AA9CB9F42AF719CE00ADA6C1 /* LaunchAtLogin */; };
-		AAD0C443280B7CB6003482B4 /* ServiceManagement.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = AAD0C442280B7CB6003482B4 /* ServiceManagement.framework */; platformFilter = maccatalyst; };
 		AAD0C447280C9ECF003482B4 /* Sparkle in Frameworks */ = {isa = PBXBuildFile; productRef = AAD0C446280C9ECF003482B4 /* Sparkle */; };
 /* End PBXBuildFile section */
 
@@ -89,7 +88,6 @@
 		AA73BA932B0AB9D900B0EA1A /* Alerts.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Alerts.swift; sourceTree = "<group>"; };
 		AA98061030E498F9009A639D /* FocusedWindow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FocusedWindow.swift; sourceTree = "<group>"; };
 		AA98061230E4A4FD009A639D /* BezelAppearance.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BezelAppearance.swift; sourceTree = "<group>"; };
-		AAD0C442280B7CB6003482B4 /* ServiceManagement.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = ServiceManagement.framework; path = System/Library/Frameworks/ServiceManagement.framework; sourceTree = SDKROOT; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -100,7 +98,6 @@
 				AA3115DF280A62A900CBAF91 /* HotKey in Frameworks */,
 				AA3115E2280A62B900CBAF91 /* ShortcutRecorder in Frameworks */,
 				AA9CB9F52AF719CE00ADA6C1 /* LaunchAtLogin in Frameworks */,
-				AAD0C443280B7CB6003482B4 /* ServiceManagement.framework in Frameworks */,
 				AAD0C447280C9ECF003482B4 /* Sparkle in Frameworks */,
 				AA3115E5280A62CB00CBAF91 /* Sauce in Frameworks */,
 				AA3115DC280A629900CBAF91 /* Preferences in Frameworks */,
@@ -192,7 +189,6 @@
 		AAD0C441280B7CB6003482B4 /* Frameworks */ = {
 			isa = PBXGroup;
 			children = (
-				AAD0C442280B7CB6003482B4 /* ServiceManagement.framework */,
 			);
 			name = Frameworks;
 			sourceTree = "<group>";

@@ -14,6 +14,8 @@ class StatusItem {
     private var shown = false
     private var statusItem: NSStatusItem?
     private var visibilityObserver: NSKeyValueObservation?
+    // The menuIcon value last applied, so repeated calls do nothing.
+    private var appliedIcon: Int?
 
     func setVisibility() {
         let headless = UserDefaults.standard.value(forKey: SettingsPath.hideStatusItem.rawValue) as? Bool ?? false
@@ -39,16 +41,26 @@ class StatusItem {
         statusItem!.menu = nil // Otherwise clicks won't be processed again
     }
 
+    func updateIcon() {
+        let pref = UserDefaults.standard.integer(forKey: SettingsPath.menuIcon.rawValue)
+        guard let button = statusItem?.button, pref != appliedIcon else {
+            return
+        }
+        appliedIcon = pref
+        if pref == 1 {
+            button.image = nil
+            button.title = "✄"
+        } else {
+            button.title = ""
+            button.image = NSImage(named: NSImage.Name("scissors_bw"))
+            button.image?.isTemplate = true
+        }
+    }
+
     private func makeItem() {
         let delegate = (NSApplication.shared.delegate as? AppDelegate)!
-        let menuIconPref = UserDefaults.standard.value(forKey: SettingsPath.menuIcon.rawValue) as? Int ?? 0
         statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
-        if menuIconPref == 1 {
-            statusItem!.button?.title = "✄"
-        } else {
-            statusItem!.button?.image = NSImage(named: NSImage.Name("scissors_bw"))
-            statusItem!.button?.image!.isTemplate = true
-        }
+        updateIcon()
         statusItem!.button?.action = #selector(delegate.statusItemClicked(sender:))
         statusItem!.button?.sendAction(on: [
             NSEvent.EventTypeMask.leftMouseDown,

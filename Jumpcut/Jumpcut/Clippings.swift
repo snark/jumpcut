@@ -48,12 +48,21 @@ public class ClippingStack: NSObject {
         set { store.skipSave = newValue }
     }
 
+    public var maxLength: Int {
+        get { return store.maxLength }
+        set {
+            guard newValue != store.maxLength else {
+                return
+            }
+            store.maxLength = newValue
+            position = min(position, max(store.count - 1, 0))
+        }
+    }
+
     override init() {
         self.store = ClippingStore()
         super.init()
-        self.store.maxLength = UserDefaults.standard.value(
-            forKey: SettingsPath.rememberNum.rawValue
-        ) as? Int ?? 99
+        maxLength = UserDefaults.standard.integer(forKey: SettingsPath.rememberNum.rawValue)
     }
 
     func checkWriteAccess() -> Bool {
@@ -173,9 +182,11 @@ private class ClippingStore: NSObject {
     fileprivate var maxLength: Int {
         get { return _maxLength }
         set {
-            let newValueWithMin = newValue < 10 ? 10 : newValue
-            clippings = Array(self.firstItems(n: newValueWithMin))
-            _maxLength = newValueWithMin
+            _maxLength = max(newValue, 10)
+            if clippings.count > _maxLength {
+                clippings.removeLast(clippings.count - _maxLength)
+                writeClippings()
+            }
         }
     }
 
@@ -274,7 +285,7 @@ private class ClippingStore: NSObject {
         let data = JCEngine(
             displayNum: UserDefaults.standard.value(forKey: SettingsPath.displayNum.rawValue) as? Int ?? 10,
             jcList: items,
-            rememberNum: UserDefaults.standard.value(forKey: SettingsPath.displayNum.rawValue) as? Int ?? 99,
+            rememberNum: UserDefaults.standard.integer(forKey: SettingsPath.rememberNum.rawValue),
             version: Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "Unknown"
         )
         let encoder = PropertyListEncoder()

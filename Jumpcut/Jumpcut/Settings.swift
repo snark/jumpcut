@@ -6,7 +6,6 @@
 //
 
 import Cocoa
-import ServiceManagement
 import ShortcutRecorder
 
 /* A set of user interface elements bound to our user defaults. */
@@ -191,16 +190,11 @@ public class Settings: NSObject {
     }
 
     class func reset() {
+        // AppDelegate observes these changes and applies them, launch on login included.
         settingsDefaults.forEach {
             UserDefaults.standard.removeObject(forKey: $0.key)
         }
         registerDefaults()
-        let helper = "net.sf.Jumpcut.JumpcutHelper"
-        if !SMLoginItemSetEnabled(helper as CFString, false) {
-            #if DEBUG
-                print("SMLoginItemSetEnabled for \(helper) (false) failed")
-            #endif
-        }
     }
 
     private func setAttributedTitle(button: NSButton, title: String) {

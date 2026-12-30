@@ -19,6 +19,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, SPUStandardU
     private var stack: ClippingStack!
     private var menu: MenuManager!
     private var statusItem: StatusItem!
+    private var settingsUpdatePending = false
     private let bezel = Bezel()
     private var hkListeners: HotkeyListeners!
     // Hotkey
@@ -73,13 +74,8 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, SPUStandardU
         setHotkey()
         interactions.setHotkeyHandlers()
 
-        // If we are coming from an earlier version, let's set the new launch-on-login
-        // preference. (This is safe to do under any circumstance.)
-        LaunchAtLogin.isEnabled = UserDefaults.standard.value(
-            forKey: SettingsPath.launchOnStartup.rawValue) as? Bool ?? false
-
-        // Should we show an alert here if we are headless?
-        statusItem.setVisibility()
+        // Status item visibility/icon; clipping stack length; launch on login
+        applySettings()
 
         // Hard to double-click an icon in debug mode!
         #if DEBUG
@@ -151,10 +147,29 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, SPUStandardU
     }
 
     @objc func updateStateFromSettings(_ notification: Notification) {
-        // At the moment all we need to do is redraw the menu and update,
-        // the menu bar's visibility, rather than a more detailed examination
-        // of what has changed.
+        // Debounce repeated changes (e.g. from Reset Preferences clearing all keys)
+        // into a single update.
+        DispatchQueue.main.async {
+            guard !self.settingsUpdatePending else {
+                return
+            }
+            self.settingsUpdatePending = true
+            DispatchQueue.main.async {
+                self.settingsUpdatePending = false
+                self.applySettings()
+            }
+        }
+    }
+
+    private func applySettings() {
+        let defaults = UserDefaults.standard
         statusItem.setVisibility()
+        statusItem.updateIcon()
+        stack.maxLength = defaults.integer(forKey: SettingsPath.rememberNum.rawValue)
+        let wantsLaunch = defaults.bool(forKey: SettingsPath.launchOnStartup.rawValue)
+        if LaunchAtLogin.isEnabled != wantsLaunch {
+            LaunchAtLogin.isEnabled = wantsLaunch
+        }
         menu.rebuild(stack: stack)
     }
 

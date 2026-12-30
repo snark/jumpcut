@@ -6,9 +6,7 @@
 //
 
 import Cocoa
-import LaunchAtLogin
 import Preferences
-import ServiceManagement
 
 final class GeneralPreferenceViewController: NSViewController, PreferencePane {
     let preferencePaneIdentifier = Preferences.PaneIdentifier.general
@@ -26,14 +24,6 @@ final class GeneralPreferenceViewController: NSViewController, PreferencePane {
         let response = alert.runModal()
         if response == .alertFirstButtonReturn {
             Settings.reset()
-        }
-    }
-
-    @objc func toggleLaunchOnLogin(sender: NSButton) {
-        if sender.state == .on {
-            LaunchAtLogin.isEnabled = true
-        } else {
-            LaunchAtLogin.isEnabled = false
         }
     }
 
@@ -83,12 +73,8 @@ final class GeneralPreferenceViewController: NSViewController, PreferencePane {
     }
 
     private func makeLaunchOnLogin(settings: Settings) -> NSButton {
-        return settings.checkbox(
-            title: "Launch on login",
-            key: SettingsPath.launchOnStartup,
-            target: self,
-            action: #selector(self.toggleLaunchOnLogin)
-        )
+        // AppDelegate applies the setting to the login item when the default changes.
+        return settings.checkbox(title: "Launch on login", key: SettingsPath.launchOnStartup)
     }
 
     private func makePasteOptions(settings: Settings) -> (NSButton, NSButton) {
