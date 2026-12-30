@@ -71,6 +71,7 @@ public class ClippingStack: NSObject {
 
     func clear() {
         store.clear()
+        self.position = 0
     }
 
     func delete() {
@@ -304,10 +305,7 @@ private class ClippingStore: NSObject {
     func moveItemToTop(position: Int) {
         // Don't move from an invalid position; also, position 0
         // is a null operation, because it's already at the top.
-        guard !clippings.isEmpty,
-            position <= clippings.count,
-            position > 0
-        else {
+        guard clippings.indices.contains(position), position > 0 else {
             return
         }
         let element = clippings.remove(at: position)
@@ -316,14 +314,14 @@ private class ClippingStore: NSObject {
     }
 
     func itemAt(position: Int) -> Clipping? {
-        if clippings.isEmpty || position > clippings.count {
+        guard clippings.indices.contains(position) else {
             return nil
         }
         return clippings[position]
     }
 
     func removeItem(position: Int) {
-        if clippings.isEmpty || position > clippings.count {
+        guard clippings.indices.contains(position) else {
             return
         }
         clippings.remove(at: position)
