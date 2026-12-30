@@ -33,6 +33,20 @@ public class Alerts {
         return alert
     }
 
+    static func menuBarBlocked(allowSuppression: Bool) -> NSAlert {
+        let alert = NSAlert()
+        alert.messageText = "Jumpcut's menu bar icon is turned off"
+        alert.informativeText = Constants.Alerts.menuBarBlockedWarning
+        alert.alertStyle = .informational
+        alert.addButton(withTitle: "Open System Settings")
+        alert.addButton(withTitle: "Continue")
+        if allowSuppression {
+            alert.showsSuppressionButton = true
+            alert.suppressionButton!.title = "Do not remind me again"
+        }
+        return alert
+    }
+
     static func resetPreferences() -> NSAlert {
         let alert = NSAlert()
         alert.messageText = "Do you want to reset preferences?"

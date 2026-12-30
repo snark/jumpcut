@@ -8,27 +8,24 @@
 import Cocoa
 
 class StatusItem {
-    // Annoyingly, our shotgun approach to monitoring preference state change
-    // means that we have to track what the state is supposed to be, because
-    // we'll call it repeatedly on change, causing a crash in the naïve case.
-    private var shown = false
     private var statusItem: NSStatusItem?
     private var visibilityObserver: NSKeyValueObservation?
+    private var launchVisibilityApplied = false
+    var onBlocked: ((_ afterUserAsked: Bool) -> Void)?
     // The menuIcon value last applied, so repeated calls do nothing.
     private var appliedIcon: Int?
 
     func setVisibility() {
-        let headless = UserDefaults.standard.value(forKey: SettingsPath.hideStatusItem.rawValue) as? Bool ?? false
-        if headless && shown {
+        if UserDefaults.standard.bool(forKey: SettingsPath.hideStatusItem.rawValue) {
             hide()
-        } else if !headless && !shown {
+        } else {
             show()
         }
+        launchVisibilityApplied = true
     }
 
-    init() {
-        makeItem()
-    }
+    // The item is made by setVisibility(), so a hidden icon never appears at launch.
+    init() {}
 
     public func displayMenu(_ activeMenu: NSMenu) {
         guard statusItem != nil else {
@@ -67,55 +64,50 @@ class StatusItem {
             NSEvent.EventTypeMask.rightMouseDown,
             NSEvent.EventTypeMask.otherMouseDown
         ])
-        if #available(OSX 10.12, *) {
-            statusItem!.behavior = .removalAllowed
-            statusItem!.autosaveName = "JumpcutStatusItem"
-            visibilityObserver = statusItem!.observe(\.isVisible, options: [.old, .new]) { _, change in
-                if !change.newValue! {
+        statusItem!.behavior = .removalAllowed
+        // The autosave name keeps the icon's position when the item is made again.
+        statusItem!.autosaveName = "JumpcutStatusItem"
+        statusItem!.isVisible = true
+        let afterUserAsked = launchVisibilityApplied
+        visibilityObserver = statusItem!.observe(\.isVisible, options: [.new]) { [weak self] _, change in
+            guard change.newValue == false else {
+                return
+            }
+            // The below is to handle setting our user preference if the user has
+            // removed the status item from the menu bar with Command-drag. This
+            // is potentially vulnerable to false positives, but that's probably
+            // an acceptable tradeoff.
+            var blocked = false
+            if #available(macOS 26, *) {
+                blocked = !NSEvent.modifierFlags.contains(.command)
+            }
+            // Act after AppKit finishes the notification.
+            DispatchQueue.main.async {
+                if blocked {
+                    self?.onBlocked?(afterUserAsked)
+                } else {
                     UserDefaults.standard.set(true, forKey: SettingsPath.hideStatusItem.rawValue)
-                    self.hide()
+                    self?.hide()
                 }
             }
         }
     }
 
     public func hide() {
-        shown = false
-        guard statusItem != nil else {
+        guard let item = statusItem else {
             return
         }
-        if #available(OSX 10.12, *) {
-            if !statusItem!.isVisible {
-                return
-            }
-            statusItem!.isVisible = false
-        } else {
-            NSStatusBar.system.removeStatusItem(statusItem!)
-            visibilityObserver = nil
-            statusItem = nil
-        }
+        visibilityObserver = nil
+        NSStatusBar.system.removeStatusItem(item)
+        statusItem = nil
+        appliedIcon = nil
     }
 
     func show() {
-        /*
-         * Trickier logic; if we're pre-10.12 we *should* have a nil
-         * statusItem.
-         */
-        shown = true
-        if #available(OSX 10.12, *) {
-            guard statusItem != nil else {
-                return
-            }
-            if statusItem!.isVisible {
-                return
-            }
-            statusItem!.isVisible = true
-        } else {
-            guard statusItem == nil else {
-                return
-            }
-            makeItem()
+        guard statusItem == nil else {
+            return
         }
+        makeItem()
     }
 
     func setHighlight(state: Bool) {

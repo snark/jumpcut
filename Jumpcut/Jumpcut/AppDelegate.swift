@@ -22,6 +22,8 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, SPUStandardU
     private var settingsUpdatePending = false
     private let bezel = Bezel()
     private var hkListeners: HotkeyListeners!
+    // True while the menu bar warning is open, so that a second block does not stack another.
+    private var menuBarWarningShown = false
     // Hotkey
     private var hotKey: HotKey?
     public var hotKeyBase: SauceKey?
@@ -41,6 +43,9 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, SPUStandardU
             hostBundle: bundle, applicationBundle: bundle, userDriver: sparkleDriver, delegate: self
         )
         statusItem = StatusItem()
+        statusItem.onBlocked = { [weak self] afterUserAsked in
+            self?.showMenuBarBlockedWarning(afterUserAsked: afterUserAsked)
+        }
         stack = ClippingStack()
         pasteboard = Pasteboard(changeCallback: pasteboardChangeClosure)
         // And our menus, now that we have the stack
@@ -125,6 +130,34 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, SPUStandardU
             if supress.state == NSControl.StateValue.on {
                 UserDefaults.standard.set(false, forKey: SettingsPath.askForAccessibility.rawValue)
             }
+        }
+    }
+
+    private func showMenuBarBlockedWarning(afterUserAsked: Bool) {
+        // In post-Tahoe systems, we've been blocked from showing the status item
+        // due to a system preference. If the user just turned the icon on, let's
+        // always tell them what happened, per the principle of least surprise.
+        // Otherwise, we'll respect "Do not remind me again".
+        let askKey = SettingsPath.askWhenMenuBarBlocked.rawValue
+        guard !menuBarWarningShown, afterUserAsked || UserDefaults.standard.bool(forKey: askKey) else {
+            return
+        }
+        menuBarWarningShown = true
+        defer { menuBarWarningShown = false }
+        let alert = Alerts.menuBarBlocked(allowSuppression: !afterUserAsked)
+        if #available(macOS 14, *) {
+            NSApp.activate()
+        } else {
+            NSApp.activate(ignoringOtherApps: true)
+        }
+        if alert.runModal() == .alertFirstButtonReturn {
+            let menuBarPane = "x-apple.systempreferences:com.apple.ControlCenter-Settings.extension"
+            if let url = URL(string: menuBarPane) {
+                NSWorkspace.shared.open(url)
+            }
+        }
+        if alert.suppressionButton?.state == .on {
+            UserDefaults.standard.set(false, forKey: askKey)
         }
     }
 

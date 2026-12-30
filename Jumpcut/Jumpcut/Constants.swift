@@ -18,6 +18,14 @@ struct Constants {
         restart Jumpcut.
         """
 
+        static let menuBarBlockedWarning = """
+        macOS is not showing Jumpcut's icon in the menu bar. To show it, go to \
+        System Settings → Menu Bar, and turn on Jumpcut under "Allow in the Menu Bar".
+
+        To hide the icon instead, turn on "Hide menu icon" in Jumpcut's Appearance \
+        settings.
+        """
+
         static let cannotSaveWarning = """
         In order to save clippings, Jumpcut must have write access to the "Jumpcut" \
         directory in your Application Support directory (found in your User directory's \

@@ -17,6 +17,7 @@ enum SettingsPath: String {
     case allowWhitespaceClippings
     case askForAccessibility
     case askBeforeClearingClippings
+    case askWhenMenuBarBlocked
     case bezelAlignment
     case bezelSelectionPastes
     case bezelToTop
@@ -56,6 +57,7 @@ private let settingsDefaults: [String: Any] = [
     SettingsPath.allowWhitespaceClippings.rawValue: false,
     SettingsPath.askForAccessibility.rawValue: true,
     SettingsPath.askBeforeClearingClippings.rawValue: true,
+    SettingsPath.askWhenMenuBarBlocked.rawValue: true,
     SettingsPath.bezelAlignment.rawValue: BezelAlignment.center.rawValue,
     SettingsPath.bezelSelectionPastes.rawValue: true,
     SettingsPath.bezelToTop.rawValue: 1,
