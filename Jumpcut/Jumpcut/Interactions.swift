@@ -296,11 +296,7 @@ public class Interactions: NSObject {
             if response == .alertFirstButtonReturn && !stack.isEmpty() {
                 _clearAll()
             }
-            if let supress = alert.suppressionButton {
-                if supress.state == NSControl.StateValue.on {
-                    UserDefaults.standard.set(false, forKey: SettingsPath.askBeforeClearingClippings.rawValue)
-                }
-            }
+            Alerts.recordSuppression(alert, setting: .askBeforeClearingClippings)
         } else {
             _clearAll()
         }
